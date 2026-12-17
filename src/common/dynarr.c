@@ -45,7 +45,6 @@ static void DynArr_grow_to(DynArray* da, uint32_t new_cap) {
     da->cap = new_cap;
 }
 
-[[nodiscard]]
 void* DynArr_push(DynArray* da, const void* item) {
     const uint32_t next_pos = da->n;
     const uint32_t curr_cap = da->cap;

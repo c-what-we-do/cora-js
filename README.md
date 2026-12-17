@@ -12,6 +12,7 @@ An _ECMAScript 1_ implementation written with C23 for fun and showcasing purpose
  - No `with`.
  - No ASI.
  - No `'use strict'`.
+ - No lambdas.
  - ASCII support only!
 
 ## References

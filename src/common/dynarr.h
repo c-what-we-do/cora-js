@@ -67,7 +67,6 @@ CORA_INLINE const void* DynArr_get_unchecked_mut(const DynArray* da, uint32_t po
     return (uint8_t*) da->data + (da->item_sz * pos);
 }
 
-[[nodiscard]]
 void* DynArr_push(DynArray* da, const void* item);
 
 void DynArr_pop(DynArray* da, cora_deleter_t d);

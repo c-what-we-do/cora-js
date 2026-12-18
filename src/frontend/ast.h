@@ -183,6 +183,8 @@ typedef struct cora_ast_node_t {
     JSAstTag tag;
 } JSAstNode;
 
+void ast_var_binding_del(void* p);
+
 [[nodiscard]]
 CORA_INLINE JSAstPtr cora_ast_ptr_new(JSAstNode node) {
     JSAstPtr temp_p = malloc(sizeof(node));

@@ -18,7 +18,7 @@
                 "CORAJS_INCLUDES": "${sourceDir}/src",
                 "CORAJS_SRCS": "${sourceDir}/src",
                 "CORAJS_SANITIZER_OPTS": "ON",
-                "CORAJS_ENABLE_ASSERTS": "ON"
+                "CORAJS_ENABLE_RUNTIME_DIAGNOSIS": "ON"
             }
         },
         {

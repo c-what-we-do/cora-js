@@ -341,12 +341,12 @@ Token lexer_lex_operator(Lexer* l) {
 
 [[nodiscard]]
 Token lexer_lex_word(Lexer* l) {
-    auto temp_tk = lexer_lex_while(l, cora_is_alphanum, cora_tk_invalid_word);
+    auto temp_tk = lexer_lex_while(l, cora_is_alphanum, cora_tk_identifier);
     Str op_lexeme = token_get_lexeme(&temp_tk, &l->source);
 
-    auto deduced_tag = lexer_deduce_special(l, &op_lexeme, cora_tk_invalid_word);
+    auto deduced_tag = lexer_deduce_special(l, &op_lexeme, cora_tk_identifier);
 
-    if (deduced_tag != cora_tk_invalid_word) {
+    if (deduced_tag != cora_tk_identifier) {
         temp_tk.tag = deduced_tag;
     }
 

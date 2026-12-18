@@ -56,6 +56,7 @@ Token parser_advance(Parser* p) {
 CORA_INLINE void parser_consume_any(Parser* p) {
     p->prev = p->curr;
     p->curr = parser_advance(p);
+    p->line += p->curr.has_lf;
 }
 
 [[nodiscard]]
@@ -71,24 +72,12 @@ static bool parser_consume(Parser* p, const TokenTag tags[], uint8_t n, JSSource
 }
 
 CORA_INLINE void parser_report_error(Parser* p, const char* msg, Token culprit, JSSourceWindow window) {
-    const Str pre_culprit_source = {
-        .s = p->source.s + window.begin,
-        .n = culprit.begin - window.begin
-    };
     const Str culprit_lexeme = token_get_lexeme(&culprit, &p->source);
-    const Str post_culprit_source = {
-        .s = p->source.s + culprit.begin + culprit.n,
-        .n = window.end - (culprit.begin + culprit.n)
-    };
-
     p->errors++;
 
-    fprintf(stderr, "\x1b[1;31mSyntax Error (%d) ~ %s:%d:\n\n", p->errors, window.filename, p->line);
-    Str_print(stderr, &pre_culprit_source);
-    fprintf(stderr, "\x1b[1;31m");
+    fprintf(stderr, "\x1b[1;31mSyntax Error (%d) ~ %s:%d:\n\n\x1b[0mculprit token: '", p->errors, window.filename, p->line);
     Str_print(stderr, &culprit_lexeme);
-    fprintf(stderr, "\x1b[0m\n\t\x1b[1;33m%s:%u:\x1b[0m %s\n", window.filename, p->line, msg);
-    Str_print(stderr, &post_culprit_source);
+    fprintf(stderr, "'\x1b[0m\n\t\x1b[1;33m%s:%u:\x1b[0m %s\n\x1b[0m", window.filename, p->line, msg);
 }
 
 
@@ -882,12 +871,12 @@ JSAstPtr parser_parse_var(Parser* p, JSSourceWindow w) {
     auto bindings = DynArr_new(4, sizeof(JSVarBinding));
     auto first_binding = parser_parse_var_binding(p, vars_src);
 
-    if (first_binding.name.tag == cora_tk_invalid_op) {
+    if (first_binding.name.tag == cora_tk_invalid_symbol) {
         if (first_binding.initializer) {
             cora_ast_ptr_del(first_binding.initializer);
         }
 
-        DynArr_del(&bindings, nullptr);
+        DynArr_del(&bindings, ast_var_binding_del);
 
         return nullptr;
     }
@@ -899,17 +888,23 @@ JSAstPtr parser_parse_var(Parser* p, JSSourceWindow w) {
 
         auto next_binding = parser_parse_var_binding(p, vars_src);
 
-        if (first_binding.name.tag == cora_tk_invalid_op) {
+        if (first_binding.name.tag == cora_tk_invalid_symbol) {
             if (first_binding.initializer) {
                 cora_ast_ptr_del(first_binding.initializer);
             }
 
-            DynArr_del(&bindings, nullptr);
+            DynArr_del(&bindings, ast_var_binding_del);
 
             return nullptr;
         }
 
         DynArr_push(&bindings, &next_binding);
+    }
+
+    if (!parser_consume(p, (TokenTag[]) {cora_tk_semicolon}, 1, &vars_src)) {
+        parser_report_error(p, "Expected ';' after var declaration.", p->curr, vars_src);
+        DynArr_del(&bindings, ast_var_binding_del);
+        return nullptr;
     }
 
     return cora_ast_ptr_new((JSAstNode) {

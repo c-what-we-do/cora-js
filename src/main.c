@@ -74,6 +74,7 @@ String read_js_source(const char* filename) {
         buf[rc] = '\0';
 
         String_append_raw(&src, buf, rc);
+        memset(buf, '\0', file_chomp_size);
     }
 
     return src;
@@ -113,6 +114,9 @@ int main(int argc, const char* argv[]) {
         puts("\x1b[1;32mCora\x1b[1;33mJS\x1b[0m v0.0.1 -- By: DrkWithT\n");
         return 0;
     } else if (!filename && run_file) {
+        puts("\x1b[1;33mUSAGE:\x1b[0m\n\t-h: show usage info\n\t-v: show version\n\t-r <file-path>: run JS source\n");
+        return 1;
+    } else if (argc < 2) {
         puts("\x1b[1;33mUSAGE:\x1b[0m\n\t-h: show usage info\n\t-v: show version\n\t-r <file-path>: run JS source\n");
         return 1;
     }

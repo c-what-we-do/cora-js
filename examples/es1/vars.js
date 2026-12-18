@@ -4,6 +4,6 @@ var foo;
 
 var a = 42;
 
-var x = 1, u, z = 3;
+var x = 1, y = 2;
 
-display(foo, a, x, u, z);
+display(foo, a, x, z);

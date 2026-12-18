@@ -42,6 +42,7 @@ Token parser_advance(Parser* p) {
 
     do {
         temp = cora_lexer_next(&p->lex);
+        p->line += temp.has_lf;
 
         if (temp.tag == cora_tk_spaces || temp.tag == cora_tk_line_comment || temp.tag == cora_tk_block_comment) {
             continue;
@@ -56,7 +57,6 @@ Token parser_advance(Parser* p) {
 CORA_INLINE void parser_consume_any(Parser* p) {
     p->prev = p->curr;
     p->curr = parser_advance(p);
-    p->line += p->curr.has_lf;
 }
 
 [[nodiscard]]
@@ -64,7 +64,6 @@ static bool parser_consume(Parser* p, const TokenTag tags[], uint8_t n, JSSource
     if (parser_matches(p, tags, n)) {
         parser_consume_any(p);
         w->end = p->curr.begin;
-
         return true;
     } else {
         return false;
@@ -220,15 +219,18 @@ JSAstPtr parser_parse_call(Parser* p, JSSourceWindow w) {
     if (!parser_consume(p, (TokenTag[]) {cora_tk_lparen}, 1, &call_src)) return callee;
 
     auto call_args = DynArr_new(4, sizeof(JSAstPtr));
-    JSAstPtr arg_0 = parser_parse_assignment(p, call_src);
+    
+    if (!parser_matches(p, (TokenTag[]) {cora_tk_rparen}, 1)) {
+        JSAstPtr arg_0 = parser_parse_assignment(p, call_src);
 
-    if (!arg_0) {
-        DynArr_del(&call_args, cora_ast_ptr_del);
-        cora_ast_ptr_del(callee);
-        return nullptr;
+        if (!arg_0) {
+            DynArr_del(&call_args, cora_ast_ptr_del);
+            cora_ast_ptr_del(callee);
+            return nullptr;
+        }
+
+        DynArr_push(&call_args, arg_0);
     }
-
-    DynArr_push(&call_args, arg_0);
 
     while (!parser_at_eof(p)) {
         if (!parser_consume(p, (TokenTag[]) {cora_tk_comma}, 1, &call_src)) {
@@ -365,7 +367,7 @@ JSAstPtr parser_parse_factor(Parser* p, JSSourceWindow w) {
         .begin = p->curr.begin,
         .end = p->curr.begin + p->curr.n,
     };
-    JSAstPtr lhs = parser_parse_call(p, factor_src);
+    JSAstPtr lhs = parser_parse_unary_prefix(p, factor_src);
 
     if (!lhs) return nullptr;
 
@@ -376,7 +378,7 @@ JSAstPtr parser_parse_factor(Parser* p, JSSourceWindow w) {
             break;
         }
 
-        JSAstPtr rhs = parser_parse_call(p, factor_src);
+        JSAstPtr rhs = parser_parse_unary_prefix(p, factor_src);
 
         if (!lhs) {
             cora_ast_ptr_del(lhs);
@@ -1078,6 +1080,7 @@ Parser cora_parser_new(const JSLexical* js_specials) {
 
 [[nodiscard]]
 JSTU cora_parse_js_source(Parser* p, const Str* s, const char* filename) {
+    p->source = *s;
     p->lex.source = *s;
     p->lex.pos = 0;
     p->lex.end = s->n;

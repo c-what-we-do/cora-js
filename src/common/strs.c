@@ -88,10 +88,10 @@ void String_print(FILE* f, const String* s) {
 
 
 [[nodiscard]]
-Str Str_from_raw(const char* cstr, uint32_t n) {
+Str Str_from_raw(const char* cstr) {
     return (Str) {
         .s = cstr,
-        .n = n
+        .n = strlen(cstr)
     };
 }
 

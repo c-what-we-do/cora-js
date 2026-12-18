@@ -50,7 +50,7 @@ typedef struct cora_str_t {
 } Str;
 
 [[nodiscard]]
-Str Str_from_raw(const char* cstr, uint32_t n);
+Str Str_from_raw(const char* cstr);
 
 [[nodiscard]]
 Str Str_from_String(const String* s);
@@ -60,5 +60,12 @@ bool Str_eq_Str(const Str* lhs, const Str* rhs);
 
 [[nodiscard]]
 bool Str_eq_String(const Str* lhs, const String* rhs);
+
+[[nodiscard]]
+CORA_INLINE bool Str_eq_raw(const Str* lhs, const char* cstr) {
+    const auto temp = Str_from_raw(cstr);
+
+    return Str_eq_Str(lhs, &temp);
+}
 
 void Str_print(FILE* f, const Str* s);

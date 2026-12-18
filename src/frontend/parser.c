@@ -1114,6 +1114,19 @@ JSTU cora_parse_js_source(Parser* p, const Str* s, const char* filename) {
         }
     }
 
+    if (p->errors > 0) {
+        DynArr_del(&stmts, cora_ast_ptr_del);
+        return (JSTU) {
+            .roots = {
+                .data = nullptr,
+                .item_sz = 0,
+                .n = 0,
+                .cap = 0
+            },
+            .source = *s
+        };
+    }
+
     return (JSTU) {
         .roots = stmts,
         .source = *s

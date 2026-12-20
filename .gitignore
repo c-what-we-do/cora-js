@@ -55,6 +55,7 @@ dkms.conf
 *.dwo
 
 # misc
+.DS_Store
 .cache
 .clice
 build/

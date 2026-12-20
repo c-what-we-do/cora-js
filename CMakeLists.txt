@@ -11,7 +11,6 @@ target_sources(cora_impl
     "${CORAJS_SRCS}/frontend/lexer.c"
     "${CORAJS_SRCS}/frontend/ast.c"
     "${CORAJS_SRCS}/frontend/parser.c"
-    "${CORAJS_SRCS}/runtime/bytecode.c"
 )
 
 if (DEFINED CORAJS_ENABLE_RUNTIME_DIAGNOSIS)

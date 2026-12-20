@@ -1,7 +1,7 @@
 #pragma once
 
-#include "common/dynarr.h"
 #include "runtime/values.h"
+#include "runtime/resource_pool.h"
 
 
 
@@ -74,9 +74,9 @@ void cora_chunk_print(FILE* f, const JSChunk* chunk);
 void cora_chunk_del(void* chunk);
 
 typedef struct cora_program_t {
-    // JSResPool objects;
-    // JSResPool strings;
-    // JSResPool closures;
+    JSResPool objects;
+    JSResPool strings;
+    JSResPool closures;
     DynArray chunks;
     uint16_t entry_id;
 } JSProg;

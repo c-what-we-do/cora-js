@@ -17,9 +17,3 @@ An _ECMAScript 1_ implementation written with C23 for fun and showcasing purpose
 
 ## References
  - [ES1 Specification](https://ecma-international.org/wp-content/uploads/ECMA-262_1st_edition_june_1997.pdf)
-
-## TO-DO's:
- 1. add specialized JSString which remembers its content hash, length, and data alongside deleter.
- 2. add object deleter.
- 3. don't add closure deleter (as closures don't own their upvalues, as upvalues are all linked from highest frame to bottom frame).
- 4. finish shape manager.

@@ -32,6 +32,7 @@ typedef enum cora_token_tag_t : uint8_t {
     cora_tk_lt_number,
     cora_tk_lt_string,
     cora_tk_lt_esc_string,
+    cora_tk_op_bang,
     cora_tk_op_mod,
     cora_tk_op_mul,
     cora_tk_op_div,

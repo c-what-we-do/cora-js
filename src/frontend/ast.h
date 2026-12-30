@@ -10,6 +10,7 @@ typedef enum cora_ast_operator_t : uint8_t {
     cora_ast_op_dud,
     cora_ast_op_numify,
     cora_ast_op_neg,
+    cora_ast_op_neg_log,
     cora_ast_op_void,
     cora_ast_op_typeof,
     cora_ast_op_new,
@@ -43,8 +44,8 @@ typedef enum cora_ast_operator_t : uint8_t {
 
 typedef enum cora_ast_node_tag_t : uint8_t {
     cora_ast_primary,
-    // cora_ast_object,
-    // cora_ast_array,
+    cora_ast_object,
+    cora_ast_array,
     cora_ast_access,
     cora_ast_call,
     cora_ast_unary_prefix,
@@ -57,9 +58,10 @@ typedef enum cora_ast_node_tag_t : uint8_t {
     cora_ast_function,
     cora_ast_var,
     cora_ast_ifs,
-    // cora_ast_switch,
+    cora_ast_switch,
     cora_ast_while,
-    // cora_ast_for,
+    cora_ast_for,
+    cora_ast_abator,
     cora_ast_return,
     cora_ast_expr_stmt
 } JSAstTag;
@@ -153,6 +155,10 @@ typedef struct cora_ast_while_t {
     JSAstPtr body;
 } JSWhile;
 
+typedef struct cora_ast_abator_t {
+    bool is_break;
+} JSAbator;
+
 typedef struct cora_ast_return_t {
     JSAstPtr result;
 } JSReturn;
@@ -177,6 +183,7 @@ typedef struct cora_ast_node_t {
         JSVars vars;
         JSIfs ifs;
         JSWhile wloop;
+        JSAbator aba;
         JSReturn ret;
         JSExprStmt exp;
     } data;

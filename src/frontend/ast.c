@@ -20,8 +20,9 @@ void ast_ifs_del(void* p);
 void ast_switch_del(void* p);
 void ast_while_del(void* p);
 void ast_for_del(void* p);
+void ast_abator_del(void *p);
 void ast_return_del(void* p);
-void ast_expr_stm_del(void* p);
+void ast_expr_stmt_del(void* p);
 
 static const cora_deleter_t ast_deleters[] = {
     ast_primary_del,
@@ -42,8 +43,9 @@ static const cora_deleter_t ast_deleters[] = {
     ast_switch_del,
     ast_while_del,
     ast_for_del,
+    ast_abator_del,
     ast_return_del,
-    ast_expr_stm_del,
+    ast_expr_stmt_del,
 };
 
 void ast_primary_del([[maybe_unused]] void* p) {}
@@ -236,6 +238,8 @@ void ast_for_del([[maybe_unused]] void* p) {
     ; // todo: implement after making AST type
 }
 
+void ast_abator_del([[maybe_unused]] void* p) {}
+
 void ast_return_del(void* p) {
     JSReturn* ret_p = p;
 
@@ -245,7 +249,7 @@ void ast_return_del(void* p) {
     }
 }
 
-void ast_expr_stm_del(void* p) {
+void ast_expr_stmt_del(void* p) {
     JSExprStmt* exp_stmt_p = p;
 
     if (exp_stmt_p->expr != nullptr) {

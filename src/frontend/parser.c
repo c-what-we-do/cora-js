@@ -270,6 +270,10 @@ static JSOperator parser_deduce_prefix_op(Parser* p) {
     const auto curr_tk_tag = p->curr.tag;
 
     switch (curr_tk_tag) {
+        case cora_tk_op_bang: {
+            parser_consume_any(p);
+            return cora_ast_op_neg_log;
+        }
         case cora_tk_kw_void: {
             parser_consume_any(p);
             return cora_ast_op_void;

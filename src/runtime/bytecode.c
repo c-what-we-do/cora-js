@@ -4,29 +4,42 @@
 
 static const char* js_opcode_names[] = {
     "nop",
+    "push_undef",
+    "push_null",
+    "push_bool",
     "push_k",
     "push_l",
+    "push_slt",
     "dup1",
     "dup2",
     "npop",
     "swap",
     "ref_this",
+    "ref_global_this",
     "mk_this",
     "mk_obj",
+    "ref_global",
     "ref_local",
     "ref_upval",
+    "init_prop",
+    "init_dyn_prop",
     "ref_prop",
     "ref_dyn_prop",
+    "deref",
     "set_ref",
+    "binop_set_ref",
     "discard",
     "numify",
     "neg_log",
     "neg_num",
+    "chk_inst",
     "mod",
     "mul",
     "div",
     "add",
     "sub",
+    "bit_shl",
+    "bit_shr",
     "eq",
     "ne",
     "lt",
@@ -43,51 +56,10 @@ static const char* js_opcode_names[] = {
     "leave",
 };
 
-static uint8_t js_opcode_arities[] = {
-    0,
-    1,
-    1,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    2,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-};
-
-void cora_inst_print(FILE* f, JSInst i) {
+void cora_inst_print(FILE* f, JSInst i, uint8_t arity) {
     fprintf(f, "%s  ", js_opcode_names[i.op]);
 
-    switch (js_opcode_arities[i.op]) {
+    switch (arity) {
         case 0: break;
         case 1: fprintf(f, "%u\n", i.a1); break;
         case 2: fprintf(f, "%u, %u\n", i.a1, i.a2); break;
@@ -104,9 +76,67 @@ void cora_chunk_print(FILE* f, const JSChunk* chunk) {
     fputs("----- INSTRUCTIONS -----\n", f);
     
     for (uint16_t ipos = 0; ipos < code_count; ipos++) {
+        const JSInst next_inst = chunk->code[ipos];
+
         fprintf(f, "%u: ", ipos);
 
-        cora_inst_print(f, chunk->code[ipos]);
+        switch (next_inst.op) {
+            case cora_op_nop: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_push_undef: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_push_null: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_push_bool: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_push_k: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_push_l: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_push_slt: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_dup1: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_dup2: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_npop: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_swap: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_ref_this: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_ref_global_this: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_mk_this: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_mk_obj: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_ref_global: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_ref_local: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_ref_upval: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_init_prop: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_init_dyn_prop: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_ref_prop: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_ref_dyn_prop: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_deref: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_set_ref: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_binop_set_ref: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_discard: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_numify: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_neg_log: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_neg_num: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_chk_inst: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_mod: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_mul: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_div: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_add: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_sub: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_bit_shl: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_bit_shr: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_eq: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_ne: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_lt: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_lte: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_gt: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_gte: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_bit_and: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_bit_xor: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_bit_or: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_jump_if: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_jump_else: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_jump: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_call: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_call_ctor: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_call_native: cora_inst_print(f, next_inst, 1); break;
+            case cora_op_ret: cora_inst_print(f, next_inst, 0); break;
+            case cora_op_leave: cora_inst_print(f, next_inst, 0); break;
+            default: break;
+        }
     }
     
     fputs("----- CONSTANTS -----\n", f);
@@ -115,17 +145,13 @@ void cora_chunk_print(FILE* f, const JSChunk* chunk) {
         const auto kv = chunk->konsts[kpos];
         fprintf(f, "%u: ", kpos);
 
-        if (!cora_value_is_nan(kv)) {
-            fprintf(f, "%f\n", (double) kv);
-        } else {
-            switch (cora_value_get_tag(kv)) {
-                case cora_vt_undefined: fprintf(f, "undefined\n");
-                case cora_vt_null: fprintf(f, "null\n");
-                case cora_vt_boolean: fprintf(f, "%s\n", cora_value_get_low_byte(kv) ? "true" : "false");
-                case cora_vt_string: fprintf(f, "string-ID-%d\n", cora_value_get_eid(kv));
-                case cora_vt_object: fprintf(f, "object-ID-%d\n", cora_value_get_eid(kv));
-                default: fprintf(f, "(unknown)\n"); break;
-            }
+        switch (kv.tag) {
+            case cora_vt_undefined: fprintf(f, "undefined\n");
+            case cora_vt_null: fprintf(f, "null\n");
+            case cora_vt_boolean: fprintf(f, "%s\n", (kv.b) ? "true" : "false");
+            case cora_vt_string: fprintf(f, "string-ID-%d\n", kv.e);
+            case cora_vt_object: fprintf(f, "object-ID-%d\n", kv.e);
+            default: fprintf(f, "(unknown)\n"); break;
         }
     }
 
@@ -161,7 +187,27 @@ void cora_chunk_del(void* chunk) {
 }
 
 void cora_prog_print(FILE* f, const JSProg* pg) {
-    ;
+    fputs("------- PROGRAM -------\n", f);
+
+    const JSChunk* chunks = pg->chunks.data;
+    const uint32_t chunk_count = pg->chunks.n;
+    const uint32_t main_chunk_id = pg->entry_id;
+
+    fprintf(f, "------ MAIN CHUNK (%u) ------", main_chunk_id);
+
+    cora_chunk_print(f, chunks + main_chunk_id);
+
+    fputs("------ OTHER CHUNKS ------", f);
+
+    for (uint32_t chunk_id = 0; chunk_id < main_chunk_id; chunk_id++) {
+        fprintf(f, "------ CHUNK (%u) ------", chunk_id);
+        cora_chunk_print(f, chunks + chunk_id);
+    }
+
+    for (uint32_t chunk_id = main_chunk_id + 1; chunk_id < chunk_count; chunk_id++) {
+        fprintf(f, "------ CHUNK (%u) ------", chunk_id);
+        cora_chunk_print(f, chunks + chunk_id);
+    }
 }
 
 void cora_prog_del(void* pg) {

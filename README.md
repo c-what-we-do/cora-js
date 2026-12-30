@@ -17,3 +17,9 @@ An _ECMAScript 1_ implementation written with C23 for fun and showcasing purpose
 
 ## References
  - [ES1 Specification](https://ecma-international.org/wp-content/uploads/ECMA-262_1st_edition_june_1997.pdf)
+
+## TODOs
+ - Finish initial BCC.
+ - Add support for pre-initializing global object in global `this`.
+    - Global object mutably views the bottom N slots of VM stack which has copied values of `program.globals`.
+    - All global variable get/set operations must then offset from `vm_ctx.stack[0]`.

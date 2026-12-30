@@ -69,3 +69,6 @@ CORA_INLINE bool Str_eq_raw(const Str* lhs, const char* cstr) {
 }
 
 void Str_print(FILE* f, const Str* s);
+
+[[nodiscard]]
+double Str_to_f64(const Str* s);

@@ -1,7 +1,10 @@
 #include <string.h>
+#include <math.h>
 #include "common/strs.h"
 
 
+
+static constexpr double str_to_f32_base = 10.0;
 
 [[nodiscard]]
 String String_new(uint32_t cap) {
@@ -123,4 +126,35 @@ bool Str_eq_String(const Str* lhs, const String* rhs) {
 
 void Str_print(FILE* f, const Str* s) {
     fwrite(s->s, sizeof(char), s->n, f);
+}
+
+[[nodiscard]]
+double Str_to_f64(const Str* s) {
+    auto dot_it = strnstr(s->s, (const char[]) { '.', '\0' }, s->n);
+    // ! This calculation assumes strs for lexemes have grammar `DIGIT+ '.' DIGIT*`.
+    // Since the 1st whole digit is not a multiple of 10, subtract 1 extra power level from the digit count between the dot and the highest digit.
+    int32_t max_pow10 = dot_it - (s->s + 1);
+
+    double n = 0.0f;
+    double base = powf(10.0f, (double) max_pow10);
+
+    auto s_it = s->s;
+    const auto s_it_end = s->s;
+
+    for (; s_it < s_it_end && s_it != dot_it; s_it++, base /= str_to_f32_base) {
+        n += ((double) (*s_it - '0')) * base;
+    }
+
+    if (s_it == s_it_end) {
+        return n;
+    } else {
+        // ! Skip '.' if it exists.
+        s_it++;
+    }
+
+    for (; s_it < s_it_end; s_it++, base /= str_to_f32_base) {
+        n += ((float) *s_it) * base;
+    }
+
+    return n;
 }

@@ -63,7 +63,7 @@ CORA_INLINE const void* DynArr_get_unchecked(const DynArray* da, uint32_t pos) {
 }
 
 [[nodiscard]]
-CORA_INLINE const void* DynArr_get_unchecked_mut(const DynArray* da, uint32_t pos) {
+CORA_INLINE void* DynArr_get_unchecked_mut(const DynArray* da, uint32_t pos) {
     return (uint8_t*) da->data + (da->item_sz * pos);
 }
 

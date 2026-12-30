@@ -14,6 +14,7 @@ typedef struct cora_object_t {
     int32_t proto_in;   // refers `[[Prototype]]`
     int32_t proto_out;  // refers `.prototype`
     int32_t closure;    // refsrs closure by ID (see `./src/runtime/js_closure.h`)
+    bool global;        // is this the global object?
 } JSObject;
 
 void cora_js_object_del(void* obj);

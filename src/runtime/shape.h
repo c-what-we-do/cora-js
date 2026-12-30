@@ -13,7 +13,7 @@ typedef enum cora_prop_flag_t : uint8_t {
 } JSPropFlag;
 
 typedef struct cora_shape_entry_t {
-    size_t khash;
+    int32_t shape_id;
     int32_t offset;
     int32_t reciever;
 } JSShapeEntry;

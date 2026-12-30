@@ -3,9 +3,11 @@
 void cora_js_object_del(void* obj) {
     JSObject* o = obj;
 
-    if (o->pvals) {
-        free(o->pvals);
-        o->pvals = nullptr;
+    if (!o->global) {
+        if (o->pvals) {
+            free(o->pvals);
+            o->pvals = nullptr;
+        }
     }
 
     if (o->ivals) {

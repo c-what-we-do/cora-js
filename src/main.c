@@ -2,6 +2,8 @@
 #include "frontend/token.h"
 #include "frontend/ast.h"
 #include "frontend/parser.h"
+#include "runtime/bytecode.h"
+#include "backend/bcc.h"
 
 
 
@@ -136,6 +138,19 @@ int main(int argc, const char* argv[]) {
         exit_status = 0;
     }
 
+    JSResPool pool_s = res_pool_new(1024, sizeof(JSString), (size_t[]) { 2, 3 });
+    JSResPool pool_o = res_pool_new(512, sizeof(JSObject), (size_t[]) { 2, 3 });
+    JSResPool pool_c = res_pool_new(256, sizeof(JSClosure), (size_t[]) { 2, 3 });
+    auto js_gvals = DynArr_new(1024, sizeof(JSValue));
+
+    JSBcc bcc = cora_js_bcc_new(&pool_s, &pool_o, &pool_c, &js_gvals, js_source_view, filename);
+    auto prgm = cora_js_bcc_compile(&bcc, &ast);
+
+    if (prgm.preload_globals != nullptr) {
+        cora_prog_print(stdout, &prgm);
+    }
+
+    cora_prog_del(&prgm);
     cora_jstu_del(&ast);
     String_del(&js_source);
 

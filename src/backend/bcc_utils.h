@@ -31,7 +31,6 @@ typedef struct cora_bcc_scope_t {
     DynArray symbols;           // `JSSymInfo[]`
     Str name;                   // Scope name (`"global"` or `<function-name>`)
     uint16_t next_local_id;
-    uint16_t next_const_id;
     uint16_t next_upval_id;
 } JSScope;
 

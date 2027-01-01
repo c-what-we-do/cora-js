@@ -151,6 +151,7 @@ int main(int argc, const char* argv[]) {
     }
 
     cora_prog_del(&prgm);
+    cora_js_bcc_del(&bcc);
     cora_jstu_del(&ast);
     String_del(&js_source);
 

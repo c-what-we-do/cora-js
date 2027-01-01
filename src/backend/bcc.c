@@ -199,7 +199,6 @@ JSScope* bcc_start_scope(JSBcc* bcc, const char* name) {
         .symbols = DynArr_new(4, sizeof(JSSymInfo)),
         .name = Str_from_raw(name),
         .next_local_id = 2,
-        .next_const_id = 0,
         .next_upval_id = 0,
     });
 }
@@ -276,8 +275,8 @@ JSSymInfo bcc_record_constant(JSBcc* bcc, Str symbol, JSValue v) {
     }
 
     JSScope* const curr_scope = DynArr_last_mut(&bcc->scopes);
-    const auto next_constant_id = curr_scope->next_const_id;
     JSChunk* const curr_chunk = DynArr_get_unchecked_mut(&bcc->chunks, bcc->curr_cid);
+    const auto next_constant_id = curr_chunk->konsts_n;
     const auto curr_constants_cap = curr_chunk->konsts_cap;
     const size_t next_constants_cap = curr_constants_cap * 2;
 
@@ -297,7 +296,6 @@ JSSymInfo bcc_record_constant(JSBcc* bcc, Str symbol, JSValue v) {
     }
 
     curr_chunk->konsts[next_constant_id] = v;
-    curr_scope->next_const_id++;
     curr_chunk->konsts_n++;
 
     return *((JSSymInfo*) DynArr_push(&curr_scope->symbols, &(JSSymInfo) {
@@ -647,13 +645,18 @@ JSCompileResult bcc_emit_primary(JSBcc* bcc, const JSAstPtr ast, uint16_t flags)
             bcc_emit_inst(bcc, cora_op_push_k, (uint16_t[]) {str_k_id.n, 0, 0}, 1);
         } break;
         case cora_tk_lt_esc_string: break;
-        case cora_tk_identifier: return bcc_emit_name(bcc, literal_tk, flags); break;
-        default: break;
+        case cora_tk_identifier: return bcc_emit_name(bcc, literal_tk, flags);
+        default: {
+            bcc_report_error(bcc, "Invalid literal found during bytecode gen. This may be a bug / unsupported.", &tk_lexeme);
+
+            return bcc_dud_result;
+        }
     }
 
-    bcc_report_error(bcc, "Invalid literal found during bytecode gen. This may be a bug / unsupported.", &tk_lexeme);
-
-    return bcc_dud_result;
+    return (JSCompileResult) {
+        .s = bcc_dud_info,
+        .meta = flags
+    };
 }
 
 JSCompileResult bcc_emit_object(JSBcc* bcc, const JSAstPtr ast, uint16_t flags) {
@@ -1002,7 +1005,7 @@ JSCompileResult bcc_emit_block(JSBcc* bcc, const JSAstPtr ast, uint16_t flags) {
         const JSAstPtr* next_stmt = DynArr_get_unchecked(block_stmts, stmt_pos);
 
         if (next_stmt[0]->tag == cora_ast_function) {
-            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], hoist_var_flags);
+            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], hoist_func_flags);
 
             if (!bcc_check_cr_flags(next_stmt_result.meta, (uint16_t[]) { cora_js_bccf_ok }, 1)) {
                 return next_stmt_result;
@@ -1028,8 +1031,8 @@ JSCompileResult bcc_emit_block(JSBcc* bcc, const JSAstPtr ast, uint16_t flags) {
         const JSAstPtr* next_stmt = DynArr_get_unchecked(block_stmts, stmt_pos);
 
         if (next_stmt[0]->tag != cora_ast_function) {
-            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], hoist_var_flags);
-            
+            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], base_flags);
+
             if (!bcc_check_cr_flags(next_stmt_result.meta, (uint16_t[]) { cora_js_bccf_ok }, 1)) {
                 return next_stmt_result;
             }
@@ -1063,7 +1066,7 @@ JSCompileResult bcc_emit_var(JSBcc* bcc, const JSAstPtr ast, uint16_t flags) {
 
             if (DynArr_len(&bcc->scopes) <= 1) {
                 bcc_emit_inst(bcc, cora_op_ref_global_this, (uint16_t[]) { 0, 0, 0 }, 0);
-                bcc_emit_inst(bcc, cora_op_push_k, (uint16_t[]) {
+                bcc_emit_inst(bcc, cora_op_push_slt, (uint16_t[]) {
                     bcc_record_string(bcc, binding_name).n,
                     0,
                     0
@@ -1076,7 +1079,7 @@ JSCompileResult bcc_emit_var(JSBcc* bcc, const JSAstPtr ast, uint16_t flags) {
         } else {
             if (DynArr_len(&bcc->scopes) <= 1) {
                 bcc_emit_inst(bcc, cora_op_ref_global_this, (uint16_t[]) { 0, 0, 0 }, 0);
-                bcc_emit_inst(bcc, cora_op_push_k, (uint16_t[]) {
+                bcc_emit_inst(bcc, cora_op_push_slt, (uint16_t[]) {
                     bcc_record_string(bcc, binding_name).n,
                     0,
                     0
@@ -1179,7 +1182,6 @@ JSBcc cora_js_bcc_new(JSResPool* js_strings, JSResPool* js_objects, JSResPool* j
         .symbols = DynArr_new(4, sizeof(JSSymInfo)),
         .name = Str_from_raw("[[globalScope]]"),
         .next_local_id = 0,
-        .next_const_id = 0,
         .next_upval_id = 0
     });
 
@@ -1200,6 +1202,11 @@ JSBcc cora_js_bcc_new(JSResPool* js_strings, JSResPool* js_objects, JSResPool* j
     };
 }
 
+void cora_js_bcc_del(JSBcc* bcc) {
+    DynArr_del(&bcc->scopes, cora_bcc_scope_del);
+    DynArr_del(&bcc->loops, cora_bcc_loop_del);
+}
+
 [[nodiscard]]
 JSProg cora_js_bcc_compile(JSBcc* bcc, const JSTU* js_ast) {
     const JSAstPtr* top_stmts = js_ast->roots.data;
@@ -1207,14 +1214,15 @@ JSProg cora_js_bcc_compile(JSBcc* bcc, const JSTU* js_ast) {
     const uint16_t initial_bcc_flags = cora_js_bccf_ok, hoist_var_flags = bcc_set_cr_flags(initial_bcc_flags, (uint16_t[]) { cora_js_bccf_hoist_vars }, 1), hoist_func_flags = bcc_set_cr_flags(initial_bcc_flags, (uint16_t[]) { cora_js_bccf_hoist_funcs }, 1);
     const uint16_t entry_chunk_id = bcc->chunks.n;
 
-    bcc->curr_cid = entry_chunk_id;
+    bcc->curr_cid = bcc_start_chunk(bcc);
+    bcc->main_cid = bcc->curr_cid;
 
     // 1. prepass functions...
     for (uint32_t stmt_pos = 0; stmt_pos < top_stmt_count; stmt_pos++) {
         const JSAstPtr* next_stmt = top_stmts + stmt_pos;
 
         if (next_stmt[0]->tag == cora_ast_function) {
-            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], hoist_var_flags);
+            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], hoist_func_flags);
 
             if (!bcc_check_cr_flags(next_stmt_result.meta, (uint16_t[]) { cora_js_bccf_ok }, 1)) {
                 return bcc_dud_prgm;
@@ -1223,26 +1231,26 @@ JSProg cora_js_bcc_compile(JSBcc* bcc, const JSTU* js_ast) {
     }
 
     // 2. prepass variables...
-    for (uint32_t stmt_pos = 0; stmt_pos < top_stmt_count; stmt_pos++) {
-        const JSAstPtr* next_stmt = top_stmts + stmt_pos;
+    for (uint32_t stmt_pos_1 = 0; stmt_pos_1 < top_stmt_count; stmt_pos_1++) {
+        const JSAstPtr* next_stmt_1 = top_stmts + stmt_pos_1;
 
-        if (next_stmt[0]->tag == cora_ast_var) {
-            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], hoist_var_flags);
+        if (next_stmt_1[0]->tag == cora_ast_var) {
+            const auto next_stmt_1_result = bcc_emit_next(bcc, next_stmt_1[0], hoist_var_flags);
 
-            if (!bcc_check_cr_flags(next_stmt_result.meta, (uint16_t[]) { cora_js_bccf_ok }, 1)) {
+            if (!bcc_check_cr_flags(next_stmt_1_result.meta, (uint16_t[]) { cora_js_bccf_ok }, 1)) {
                 return bcc_dud_prgm;
             }
         }
     }
 
     // 3. pass statements...
-    for (uint32_t stmt_pos = 0; stmt_pos < top_stmt_count; stmt_pos++) {
-        const JSAstPtr* next_stmt = top_stmts + stmt_pos;
+    for (uint32_t stmt_pos_2 = 0; stmt_pos_2 < top_stmt_count; stmt_pos_2++) {
+        const JSAstPtr* next_stmt_2 = top_stmts + stmt_pos_2;
 
-        if (next_stmt[0]->tag != cora_ast_function) {
-            const auto next_stmt_result = bcc_emit_next(bcc, next_stmt[0], hoist_var_flags);
-            
-            if (!bcc_check_cr_flags(next_stmt_result.meta, (uint16_t[]) { cora_js_bccf_ok }, 1)) {
+        if (next_stmt_2[0]->tag != cora_ast_function) {
+            const auto next_stmt_2_result = bcc_emit_next(bcc, next_stmt_2[0], initial_bcc_flags);
+
+            if (!bcc_check_cr_flags(next_stmt_2_result.meta, (uint16_t[]) { cora_js_bccf_ok }, 1)) {
                 return bcc_dud_prgm;
             }
         }

@@ -27,5 +27,7 @@ typedef struct cora_bcc_state_t {
 [[nodiscard]]
 JSBcc cora_js_bcc_new(JSResPool* js_strings, JSResPool* js_objects, JSResPool* js_closures, DynArray* js_globals, Str source, const char* file_path);
 
+void cora_js_bcc_del(JSBcc* bcc);
+
 [[nodiscard]]
 JSProg cora_js_bcc_compile(JSBcc* bcc, const JSTU* js_ast);

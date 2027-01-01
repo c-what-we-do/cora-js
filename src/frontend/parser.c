@@ -887,6 +887,8 @@ JSAstPtr parser_parse_var(Parser* p, JSSourceWindow w) {
         return nullptr;
     }
 
+    DynArr_push(&bindings, &first_binding);
+
     while (!parser_at_eof(p)) {
         if (!parser_consume(p, (TokenTag[]) {cora_tk_comma}, 1, &w)) {
             break;
@@ -1114,6 +1116,8 @@ JSTU cora_parse_js_source(Parser* p, const Str* s, const char* filename) {
 
             continue;
         }
+
+        DynArr_push(&stmts, &next_stmt);
     }
 
     if (p->errors > 0) {

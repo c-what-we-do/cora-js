@@ -60,3 +60,4 @@ dkms.conf
 .clice
 build/
 compile_commands.json
+junk_*.js

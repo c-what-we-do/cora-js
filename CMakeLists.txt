@@ -11,7 +11,7 @@ target_sources(cora_impl
     "${CORAJS_SRCS}/frontend/lexer.c"
     "${CORAJS_SRCS}/frontend/ast.c"
     "${CORAJS_SRCS}/frontend/parser.c"
-    "${CORAJS_SRCS}/frontend/bcc.c"
+    "${CORAJS_SRCS}/backend/bcc.c"
     "${CORAJS_SRCS}/runtime/resource_pool.c"
     "${CORAJS_SRCS}/runtime/shape_manager.c"
     "${CORAJS_SRCS}/runtime/js_string.c"

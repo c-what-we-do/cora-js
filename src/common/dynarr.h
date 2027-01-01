@@ -16,6 +16,8 @@ DynArray DynArr_new(uint32_t initial_cap, uint32_t item_size);
 
 void DynArr_del(DynArray* da, cora_deleter_t d);
 
+void DynArr_del_ptrs(DynArray* da, cora_deleter_t d);
+
 [[nodiscard]]
 CORA_INLINE uint32_t DynArr_len(const DynArray* da) {
     return da->n;

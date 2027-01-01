@@ -133,13 +133,13 @@ double Str_to_f64(const Str* s) {
     auto dot_it = strnstr(s->s, (const char[]) { '.', '\0' }, s->n);
     // ! This calculation assumes strs for lexemes have grammar `DIGIT+ '.' DIGIT*`.
     // Since the 1st whole digit is not a multiple of 10, subtract 1 extra power level from the digit count between the dot and the highest digit.
-    int32_t max_pow10 = dot_it - (s->s + 1);
+    int32_t max_pow10 = (!dot_it) ? (s->n - 1) : (dot_it - s->s - 1);
 
     double n = 0.0f;
     double base = powf(10.0f, (double) max_pow10);
 
     auto s_it = s->s;
-    const auto s_it_end = s->s;
+    const auto s_it_end = s->s + s->n;
 
     for (; s_it < s_it_end && s_it != dot_it; s_it++, base /= str_to_f32_base) {
         n += ((double) (*s_it - '0')) * base;

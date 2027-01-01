@@ -1,4 +1,5 @@
 #include <string.h>
+#include <assert.h>
 #include "common/dynarr.h"
 
 
@@ -35,6 +36,30 @@ void DynArr_del(DynArray* da, cora_deleter_t d) {
     da->data = nullptr;
 }
 
+void DynArr_del_ptrs(DynArray* da, cora_deleter_t d) {
+    if (!da->data) {
+        return;
+    }
+
+#ifdef CORAJS_ENABLE_RUNTIME_DIAGNOSIS
+    assert(sizeof(void*) == da->item_sz);
+#endif
+
+    if (d != nullptr) {
+        const uint32_t item_size = da->item_sz;
+        const uint32_t del_end_pos = da->n;
+
+        for (uint32_t del_pos = 0; del_pos < del_end_pos; del_pos++) {
+            auto target_item_addr_ptr = (void**) da->data + item_size * del_pos;
+
+            d(target_item_addr_ptr[0]);
+        }
+    }
+
+    free(da->data);
+    da->data = nullptr;
+}
+
 static void DynArr_grow_to(DynArray* da, uint32_t new_cap) {
     uint8_t* new_data = realloc(da->data, da->item_sz * new_cap);
     if (!new_data) {
@@ -58,6 +83,7 @@ void* DynArr_push(DynArray* da, const void* item) {
     uint8_t* target_addr = (uint8_t*) da->data + item_sizing * next_pos;
 
     memcpy(target_addr, item, item_sizing);
+    da->n++;
 
     return target_addr;
 }

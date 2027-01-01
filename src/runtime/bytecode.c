@@ -60,7 +60,7 @@ void cora_inst_print(FILE* f, JSInst i, uint8_t arity) {
     fprintf(f, "%s  ", js_opcode_names[i.op]);
 
     switch (arity) {
-        case 0: break;
+        case 0: fprintf(f, "\n"); break;
         case 1: fprintf(f, "%u\n", i.a1); break;
         case 2: fprintf(f, "%u, %u\n", i.a1, i.a2); break;
         case 3: fprintf(f, "%u, %u, %u\n", i.a1, i.a2, i.a3); break;
@@ -141,23 +141,24 @@ void cora_chunk_print(FILE* f, const JSChunk* chunk) {
     
     fputs("----- CONSTANTS -----\n", f);
 
-    for (uint16_t kpos = 0; kpos < code_count; kpos++) {
+    for (uint16_t kpos = 0; kpos < konsts_count; kpos++) {
         const auto kv = chunk->konsts[kpos];
         fprintf(f, "%u: ", kpos);
 
         switch (kv.tag) {
-            case cora_vt_undefined: fprintf(f, "undefined\n");
-            case cora_vt_null: fprintf(f, "null\n");
-            case cora_vt_boolean: fprintf(f, "%s\n", (kv.b) ? "true" : "false");
-            case cora_vt_string: fprintf(f, "string-ID-%d\n", kv.e);
-            case cora_vt_object: fprintf(f, "object-ID-%d\n", kv.e);
+            case cora_vt_undefined: fprintf(f, "undefined\n"); break;
+            case cora_vt_null: fprintf(f, "null\n"); break;
+            case cora_vt_boolean: fprintf(f, "%s\n", (kv.b) ? "true" : "false"); break;
+            case cora_vt_number: fprintf(f, "%f\n", kv.n); break;
+            case cora_vt_string: fprintf(f, "string-ID-%d\n", kv.e); break;
+            case cora_vt_object: fprintf(f, "object-ID-%d\n", kv.e); break;
             default: fprintf(f, "(unknown)\n"); break;
         }
     }
 
     fputs("----- UPVALUES -----\n", f);
 
-    for (uint16_t upos = 0; upos < code_count; upos++) {
+    for (uint16_t upos = 0; upos < upval_metadata_count; upos++) {
         // ! IMPORTANT: upvalues are pre-tracked as locations: CHUNK-ID (LOWER BYTE) and LOCAL-BP-OFFSET (UPPER BYTE).
         const uint32_t upvalue_metadata = chunk->upvals_meta[upos];
         const uint16_t upvalue_chunk = upvalue_metadata & 0x0000ffff;
@@ -193,19 +194,19 @@ void cora_prog_print(FILE* f, const JSProg* pg) {
     const uint32_t chunk_count = pg->chunks.n;
     const uint32_t main_chunk_id = pg->entry_id;
 
-    fprintf(f, "------ MAIN CHUNK (%u) ------", main_chunk_id);
+    fprintf(f, "------ MAIN CHUNK (%u) ------\n", main_chunk_id);
 
     cora_chunk_print(f, chunks + main_chunk_id);
 
     fputs("------ OTHER CHUNKS ------", f);
 
     for (uint32_t chunk_id = 0; chunk_id < main_chunk_id; chunk_id++) {
-        fprintf(f, "------ CHUNK (%u) ------", chunk_id);
+        fprintf(f, "------ CHUNK (%u) ------\n", chunk_id);
         cora_chunk_print(f, chunks + chunk_id);
     }
 
     for (uint32_t chunk_id = main_chunk_id + 1; chunk_id < chunk_count; chunk_id++) {
-        fprintf(f, "------ CHUNK (%u) ------", chunk_id);
+        fprintf(f, "------ CHUNK (%u) ------\n", chunk_id);
         cora_chunk_print(f, chunks + chunk_id);
     }
 }

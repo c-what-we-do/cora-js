@@ -267,5 +267,5 @@ void cora_ast_ptr_del(void* p) {
 }
 
 void cora_jstu_del(JSTU* tu) {
-    DynArr_del(&tu->roots, cora_ast_ptr_del);
+    DynArr_del_ptrs(&tu->roots, cora_ast_ptr_del);
 }

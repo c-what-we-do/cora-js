@@ -7,8 +7,8 @@
 
 
 
-const double cora_qnan = __builtin_nan("0x7ffc000000000000");
-static const int32_t cora_dud_eid = -1;
+#define CORA_QNAN (__builtin_nan("0x7ffc000000000000"))
+#define CORA_DUD_ID ((int32_t) (-1));
 
 typedef enum cora_vtag_t : uint8_t {
     cora_vt_undefined,
